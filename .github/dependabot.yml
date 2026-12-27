@@ -17,6 +17,10 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 3
+    ignore:
+      # Les sauts majeurs hashicorp/google (6.x -> 8.x) se planifient volontairement sur tous les modules ensemble
+      - dependency-name: "hashicorp/google"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "terraform"
@@ -27,6 +31,9 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "hashicorp/google"
+        update-types: ["version-update:semver-major"]
     labels:
       - "dependencies"
       - "terraform"

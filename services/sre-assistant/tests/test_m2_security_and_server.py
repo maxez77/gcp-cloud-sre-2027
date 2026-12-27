@@ -108,7 +108,12 @@ def test_server_rejects_oversized_payload_and_returns_defensive_headers() -> Non
     app = create_server_app(AgentSettings(planner_mode="demo"))
     code, headers, data = _call_wsgi(app, "GET", "/readyz")
     assert code == 200
-    assert data["read_only_tools"] == ["get_runbook", "get_sli_metrics", "query_recent_error_logs"]
+    assert data["read_only_tools"] == [
+        "evaluate_slo_burn_rate",
+        "get_runbook",
+        "get_sli_metrics",
+        "query_recent_error_logs",
+    ]
     assert headers["X-Frame-Options"] == "DENY"
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert "default-src 'none'" in headers["Content-Security-Policy"]

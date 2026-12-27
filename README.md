@@ -51,7 +51,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- |
 | **M0 — Socle GCP** | Projet `aegis-sre-dev-max27` (`europe-west9`), GCS remote state (UBLA/PAP/Versioning), Budget **`15 €/mois` brut (`EXCLUDE_ALL_CREDITS`)**, Artifact Registry **`immutable_tags = true`** (KEEP 5 / DELETE 30 j, Scan OFF), 3 Service Accounts moindre privilège (**0 clé JSON**). | **LIVE** | Terraform state GCS + IAM condition préfixe `aegis-sre/dev/` |
 | **M1 — API & SRE** | `telemetry-api` (Chainguard Wolfi **`0 HIGH / 0 CRITICAL`**, UID `65532`, `@sha256`), Cloud Run **IAM-only** (`min=0`, `max=2`, `512Mi`), 5 headers défensifs, `ENABLE_CHAOS=false`, alertes Cloud Monitoring (`CreateServiceAccountKey`, `SetIamPolicy allUsers`, 5xx `RB-001`). | **LIVE** | Anon `HTTP 403` · OIDC `HTTP 200` · Chaos `HTTP 403` |
-| **M2 — Agent AI SRE** | `sre-assistant` v0.1.2 (Chainguard **0 CVE**, SA strictement **read-only** + `roles/aiplatform.user`), **Vertex AI EU (`gemini-3.8-flash`, `thinkingLevel=LOW`)** + mode hybride **Ollama local**, anti-prompt injection EN/FR, redaction PII/`ya29.`, rate-limit `6 rpm`, fenêtre Cloud Logging bornée 24 h. | **LIVE** | Anon `HTTP 403` · OIDC `POST /v1/triage` → **`HTTP 200` (`5,43 s`)** rapport AI SRE PROOF |
+| **M2 — Agent AI SRE** | `sre-assistant` v0.1.2 (Chainguard **0 CVE**, SA strictement **read-only** + `roles/aiplatform.user`), **Vertex AI EU (`gemini-3.8-flash`, `thinkingLevel=LOW`)** + **serveur MCP JSON-RPC 2.0 read-only (`stdio`)** + moteur **SLO MWMBR** + mode hybride **Ollama local**, anti-prompt injection EN/FR, redaction PII/`ya29.`, rate-limit `6 rpm`. | **LIVE** | Anon `HTTP 403` · OIDC `POST /v1/triage` → **`HTTP 200` (`5,43 s`)** rapport AI SRE PROOF |
 | **M3 — Platform & GKE** | GitHub Actions **100 % SHA-40** (`trivy-action` `v0.36.0` post-CVE-2026-33634, `auth@v3.1.0` WIF OIDC), Dependabot hebdomadaire, module WIF verrouillé par IDs immuables, **Cloud Build (`@sha256`) + Cloud Deploy (`dev` → `prod` `requireApproval: true`)**, module **GKE Autopilot Spot éphémère** (`envs/lab-gke` state isolé, Node SA dédié, `0 NAT`, `RB-002`). | **PRÊT & AUDITÉ** | CI GitHub verte (`44 s`) · `32/32 pytest` · **Trivy TF + K8s + Images `0 CVE`** |
 
 ---
@@ -67,7 +67,9 @@ gcp-cloud-sre-2027/
 ├── ci/                         # Cloud Build (@sha256), Cloud Deploy (dev->prod), Skaffold & Knative YAML
 ├── docs/
 │   ├── adr/                    # Architecture Decision Records (0001 → 0004)
-│   └── runbooks/               # RB-001 (5xx telemetry-api) & RB-002 (teardown GKE éphémère)
+│   ├── postmortems/            # Postmortem blameless réel (PM-001 Gen2 + Vertex AI EU)
+│   ├── runbooks/               # RB-001 (5xx telemetry-api) & RB-002 (teardown GKE éphémère)
+│   └── slo/                    # Politique SLI/SLO & Error Budget MWMBR (99,5 %)
 ├── infra/terraform/
 │   ├── modules/                # iam-service-accounts, finops-budget, cloud-run-service,
 │   │                           # sre-observability, github-wif-ci, gke-autopilot-ephemeral

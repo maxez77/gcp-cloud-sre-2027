@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from sre_assistant.config import AgentSettings
 from sre_assistant.security import sanitize_untrusted_log
+from sre_assistant.slo import DEFAULT_SLO_TARGET, evaluate_multi_window_burn_rate
 
 
 class ToolPermissionError(PermissionError):
     """Levée dès qu'un outil hors liste blanche ou à effet de bord est demandé."""
+
+
+RUNBOOK_CATALOG: dict[str, str] = {
+    "RB-001": "docs/runbooks/rb-001-telemetry-api-high-error-rate.md",
+    "RB-002": "docs/runbooks/rb-002-ephemeral-gke-lab-teardown.md",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,9 +32,11 @@ class TelemetrySnapshot:
 
 
 class ReadOnlyToolRegistry:
-    """Expose uniquement 3 outils atomiques en lecture seule (aucune mutation GCP)."""
+    """Expose uniquement 4 outils atomiques en lecture seule (aucune mutation GCP)."""
 
-    ALLOWED_TOOLS = frozenset({"get_sli_metrics", "query_recent_error_logs", "get_runbook"})
+    ALLOWED_TOOLS = frozenset(
+        {"get_sli_metrics", "query_recent_error_logs", "get_runbook", "evaluate_slo_burn_rate"}
+    )
 
     def __init__(self, snapshot: TelemetrySnapshot, settings: AgentSettings) -> None:
         self._snapshot = snapshot
@@ -36,6 +45,7 @@ class ReadOnlyToolRegistry:
             "get_sli_metrics": self._get_sli_metrics,
             "query_recent_error_logs": self._query_recent_error_logs,
             "get_runbook": self._get_runbook,
+            "evaluate_slo_burn_rate": self._evaluate_slo_burn_rate,
         }
 
     def execute(self, tool_name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -84,8 +94,26 @@ class ReadOnlyToolRegistry:
 
     def _get_runbook(self, args: dict[str, Any]) -> dict[str, Any]:
         rb_id = str(args.get("runbook_id", self._snapshot.runbook_id))
+        if rb_id not in RUNBOOK_CATALOG:
+            raise ValueError(f"Runbook inconnu : {rb_id!r} (autorisés : {sorted(RUNBOOK_CATALOG)})")
         return {
             "runbook_id": rb_id,
-            "path": "docs/runbooks/rb-001-telemetry-api-high-error-rate.md",
+            "path": RUNBOOK_CATALOG[rb_id],
             "mitigation_requires_human_approval": True,
         }
+
+    def _evaluate_slo_burn_rate(self, args: dict[str, Any]) -> dict[str, Any]:
+        error_rate_long = float(args.get("error_rate_long", self._snapshot.error_rate))
+        error_rate_short = float(args.get("error_rate_short", self._snapshot.error_rate))
+        slo_target = float(args.get("slo_target", DEFAULT_SLO_TARGET))
+        consumed_budget_pct = float(
+            args.get("consumed_budget_pct", self._snapshot.error_budget_burn_1h_pct)
+        )
+        assessment = evaluate_multi_window_burn_rate(
+            service=self._snapshot.service,
+            error_rate_long=error_rate_long,
+            error_rate_short=error_rate_short,
+            slo_target=slo_target,
+            consumed_budget_pct=consumed_budget_pct,
+        )
+        return asdict(assessment)
