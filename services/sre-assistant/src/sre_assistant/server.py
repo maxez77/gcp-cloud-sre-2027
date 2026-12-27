@@ -8,7 +8,7 @@ from dataclasses import asdict
 import json
 import time
 from typing import Any
-from wsgiref.simple_server import make_server
+from wsgiref.simple_server import WSGIRequestHandler, make_server
 
 from sre_assistant import __version__
 from sre_assistant.agent import ModelPlanner, run_sre_triage
@@ -146,8 +146,10 @@ def create_server_app(
 
             triage_timestamps.append(now)
             planner = planner_override or _build_planner(cfg, service_name=service_name)
+            stage = "telemetry_fetch"
             try:
                 snapshot = load_snapshot(service_name)
+                stage = "planner_triage"
                 registry = ReadOnlyToolRegistry(snapshot, cfg)
                 report, trace = run_sre_triage(
                     query=query, planner=planner, registry=registry, settings=cfg
@@ -157,7 +159,7 @@ def create_server_app(
                     start_response,
                     502,
                     "Bad Gateway",
-                    {"error": "triage_failed", "reason": type(exc).__name__},
+                    {"error": "triage_failed", "stage": stage, "reason": type(exc).__name__},
                 )
 
             return _json_response(
@@ -172,10 +174,19 @@ def create_server_app(
     return app
 
 
+class _QuietHealthzHandler(WSGIRequestHandler):
+    """Évite le bruit stderr sur les probes internes /healthz 200 (FinOps Cloud Logging)."""
+
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        if getattr(self, "path", "") == "/healthz" and str(code) == "200":
+            return
+        super().log_request(code, size)
+
+
 def main() -> None:
     settings = AgentSettings.from_env()
     app = create_server_app(settings)
-    with make_server("0.0.0.0", settings.port, app) as httpd:
+    with make_server("0.0.0.0", settings.port, app, handler_class=_QuietHealthzHandler) as httpd:
         httpd.serve_forever()
 
 

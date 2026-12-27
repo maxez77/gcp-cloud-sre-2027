@@ -54,8 +54,20 @@ def test_vertex_planner_builds_eu_endpoint_and_low_thinking_schema() -> None:
     )
     planner = VertexAiGeminiPlanner(cfg)
     assert planner.endpoint_url() == (
-        "https://eu-aiplatform.googleapis.com/v1/projects/aegis-sre-dev-max27"
+        "https://aiplatform.googleapis.com/v1/projects/aegis-sre-dev-max27"
         "/locations/eu/publishers/google/models/gemini-3.8-flash:generateContent"
+    )
+    regional_planner = VertexAiGeminiPlanner(
+        AgentSettings(
+            planner_mode="vertex",
+            gcp_project_id="aegis-sre-dev-max27",
+            vertex_location="europe-west9",
+            model_name="gemini-3.8-flash",
+        )
+    )
+    assert regional_planner.endpoint_url() == (
+        "https://europe-west9-aiplatform.googleapis.com/v1/projects/aegis-sre-dev-max27"
+        "/locations/europe-west9/publishers/google/models/gemini-3.8-flash:generateContent"
     )
     payload = planner.build_request_payload("Diagnostiquer 5xx", [])
     assert payload["generationConfig"]["maxOutputTokens"] == 1024
@@ -125,3 +137,42 @@ def test_server_triage_flags_indirect_prompt_injection() -> None:
     assert code == 200
     assert data["report"]["prompt_injection_detected"] is True
     assert data["trace"]["prompt_injection_flagged"] is True
+
+
+def test_logging_filter_includes_bounded_timestamp_and_extracts_non_thought_vertex_text() -> None:
+    from datetime import UTC, datetime
+
+    from sre_assistant.gcp_telemetry import build_logging_filter
+    from sre_assistant.planners import extract_vertex_response_text
+
+    flt = build_logging_filter(
+        service_name="telemetry-api",
+        lookback_hours=24,
+        now_utc=datetime(2026, 12, 27, 1, 0, 0, tzinfo=UTC),
+    )
+    assert 'resource.labels.service_name="telemetry-api"' in flt
+    assert 'timestamp>="2026-12-26T01:00:00Z"' in flt
+
+    vertex_resp = {
+        "candidates": [
+            {
+                "content": {
+                    "parts": [
+                        {"thought": True, "text": "internal reasoning"},
+                        {"text": '{"incident_summary":"ok"}'},
+                    ]
+                }
+            }
+        ]
+    }
+    assert extract_vertex_response_text(vertex_resp) == '{"incident_summary":"ok"}'
+
+
+def test_server_reports_stage_on_502_without_stacktrace() -> None:
+    def _boom(_: str) -> TelemetrySnapshot:
+        raise TimeoutError("sensitive internal detail")
+
+    app = create_server_app(AgentSettings(planner_mode="demo"), snapshot_loader=_boom)
+    code, _, data = _call_wsgi(app, "POST", "/v1/triage", body=b'{"query":"test"}')
+    assert code == 502
+    assert data == {"error": "triage_failed", "stage": "telemetry_fetch", "reason": "TimeoutError"}

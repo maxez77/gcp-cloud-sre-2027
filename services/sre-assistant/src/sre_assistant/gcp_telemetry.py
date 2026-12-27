@@ -1,7 +1,8 @@
-"""Lecture seule Cloud Logging GCP durcie (allowlist services, lecture bornée 512 KiB, timeout 5s)."""
+"""Lecture seule Cloud Logging GCP durcie (allowlist services, fenêtre bornée 24h, lecture 512 KiB, timeout 8s)."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 import json
 import re
 import urllib.request
@@ -24,12 +25,32 @@ def validate_service_name(service_name: str) -> str:
     return service_name
 
 
+def build_logging_filter(
+    *,
+    service_name: str,
+    lookback_hours: int = 24,
+    now_utc: datetime | None = None,
+) -> str:
+    """Construit un filtre Cloud Logging borné dans le temps (évite un scan 30 jours et les timeouts)."""
+    validated_service = validate_service_name(service_name)
+    capped_hours = max(1, min(lookback_hours, 168))
+    ref = (now_utc or datetime.now(UTC)).astimezone(UTC)
+    since_iso = (ref - timedelta(hours=capped_hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return (
+        f'resource.type="cloud_run_revision" '
+        f'AND resource.labels.service_name="{validated_service}" '
+        f'AND severity>=ERROR '
+        f'AND timestamp>="{since_iso}"'
+    )
+
+
 def fetch_gcp_telemetry_snapshot(
     *,
     project_id: str,
     service_name: str = "telemetry-api",
     limit: int = 20,
-    timeout: float = 5.0,
+    lookback_hours: int = 24,
+    timeout: float = 8.0,
 ) -> TelemetrySnapshot:
     """Interroge Cloud Logging en lecture seule stricte (token IAM sa-agent-runtime)."""
     if not PROJECT_ID_RE.fullmatch(project_id):
@@ -38,10 +59,9 @@ def fetch_gcp_telemetry_snapshot(
     capped_limit = max(1, min(limit, 50))
     token = fetch_metadata_access_token(timeout=3.0)
 
-    filter_expr = (
-        f'resource.type="cloud_run_revision" '
-        f'AND resource.labels.service_name="{validated_service}" '
-        f'AND severity>=ERROR'
+    filter_expr = build_logging_filter(
+        service_name=validated_service,
+        lookback_hours=lookback_hours,
     )
     body = json.dumps(
         {
@@ -67,10 +87,14 @@ def fetch_gcp_telemetry_snapshot(
     messages: list[str] = []
     for entry in raw_entries[:capped_limit]:
         jp = entry.get("jsonPayload")
+        pp = entry.get("protoPayload")
         if isinstance(jp, dict) and jp.get("message"):
             messages.append(str(jp["message"]))
         elif entry.get("textPayload"):
             messages.append(str(entry["textPayload"]))
+        elif isinstance(pp, dict) and isinstance(pp.get("status"), dict) and pp["status"].get("message"):
+            method = str(pp.get("methodName", "audit"))
+            messages.append(f"{method}: {pp['status']['message']}")
         elif isinstance(entry.get("httpRequest"), dict):
             hr = entry["httpRequest"]
             messages.append(f"HTTP {hr.get('status', '?')} {hr.get('requestMethod', '')}")

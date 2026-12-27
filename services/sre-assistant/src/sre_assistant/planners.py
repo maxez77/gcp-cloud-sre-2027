@@ -139,6 +139,20 @@ class OllamaLocalPlanner:
         return _parse_report_json(content, injection_flagged=injection_flagged)
 
 
+def extract_vertex_response_text(data: dict[str, Any]) -> str:
+    """Extrait le bloc texte final (hors éventuelles parts 'thought') d'une réponse Vertex AI."""
+    candidates = data.get("candidates")
+    if not isinstance(candidates, list) or not candidates:
+        raise ValueError("Réponse Vertex AI sans candidates.")
+    parts = candidates[0].get("content", {}).get("parts", [])
+    if not isinstance(parts, list):
+        raise ValueError("Réponse Vertex AI sans parts.")
+    for part in parts:
+        if isinstance(part, dict) and not part.get("thought") and isinstance(part.get("text"), str):
+            return part["text"]
+    raise ValueError("Réponse Vertex AI sans texte exploitable.")
+
+
 class VertexAiGeminiPlanner:
     """Planner Vertex AI Gemini (IAM natif, thinkingLevel=LOW FinOps, zéro clé API statique)."""
 
@@ -150,7 +164,9 @@ class VertexAiGeminiPlanner:
 
     def endpoint_url(self) -> str:
         loc = self._settings.vertex_location
-        host = "aiplatform.googleapis.com" if loc == "global" else f"{loc}-aiplatform.googleapis.com"
+        # Sur Vertex AI, les multi-régions (global, eu, us) utilisent aiplatform.googleapis.com ;
+        # seules les régions unitaires (ex. europe-west9) utilisent <region>-aiplatform.googleapis.com.
+        host = "aiplatform.googleapis.com" if loc in {"global", "eu", "us"} else f"{loc}-aiplatform.googleapis.com"
         return (
             f"https://{host}/v1/projects/{self._settings.gcp_project_id}/locations/{loc}"
             f"/publishers/google/models/{self._settings.model_name}:generateContent"
@@ -196,5 +212,5 @@ class VertexAiGeminiPlanner:
         data = read_bounded_json(
             req, timeout=self._settings.timeout_seconds, max_bytes=MAX_LLM_RESPONSE_BYTES
         )
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
+        text = extract_vertex_response_text(data)
         return _parse_report_json(text, injection_flagged=injection_flagged)
