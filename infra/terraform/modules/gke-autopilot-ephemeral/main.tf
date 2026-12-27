@@ -121,8 +121,9 @@ resource "google_container_cluster" "autopilot" {
 
   monitoring_config {
     enable_components = ["SYSTEM_COMPONENTS"]
+    # Obligatoire sur GKE Autopilot >= 1.25 (0 EUR tant qu'aucun CRD PodMonitoring n'est déployé)
     managed_prometheus {
-      enabled = false
+      enabled = true
     }
   }
 
@@ -142,8 +143,11 @@ resource "google_container_cluster" "autopilot" {
 }
 
 # Liaison Workload Identity (KSA telemetry-api-sa -> GSA sa-api-runtime-dev) sans aucune clé JSON
+# Dépend du cluster qui provisionne le pool <project_id>.svc.id.goog
 resource "google_service_account_iam_member" "workload_identity_telemetry_api" {
   service_account_id = var.api_runtime_service_account_name
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.kubernetes_namespace}/${var.kubernetes_service_account}]"
+
+  depends_on = [google_container_cluster.autopilot]
 }
