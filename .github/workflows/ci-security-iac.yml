@@ -141,4 +141,5 @@ jobs:
           TF_VAR_billing_account_id: ${{ secrets.GCP_BILLING_ACCOUNT_ID }}
         run: |
           terraform -chdir=infra/terraform/envs/dev init -input=false -backend-config="bucket=${GCP_STATE_BUCKET}"
-          terraform -chdir=infra/terraform/envs/dev plan -lock=false -input=false -no-color
+          # Moindre privilège : -refresh=false évite d'accorder à la CI un accès en lecture au compte Cloud Billing
+          terraform -chdir=infra/terraform/envs/dev plan -lock=false -refresh=false -input=false -no-color
