@@ -15,15 +15,21 @@ spec:
     - Ingress
     - Egress
   ingress:
-    - ports:
+    # Restreint par défaut aux pods du même namespace (zéro ouverture cluster-wide)
+    - from:
+        - podSelector: {}
+      ports:
         - protocol: TCP
           port: 8080
   egress:
-    # DNS kube-system uniquement (zero egress Internet non justifie)
+    # DNS kube-dns uniquement dans kube-system (zéro egress Internet non justifié)
     - to:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
       ports:
         - protocol: UDP
           port: 53

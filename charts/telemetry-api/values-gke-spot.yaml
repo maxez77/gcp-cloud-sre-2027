@@ -1,0 +1,41 @@
+# Valeurs durcies pour GKE Autopilot Éphémère (Spot Pods, digest @sha256, Workload Identity, PodSecurity restricted)
+# FinOps : Spot Pods (-60 à -90 % coût compute) + ressources minimales conformes aux planchers GKE Autopilot.
+
+replicaCount: 1
+
+image:
+  repository: europe-west9-docker.pkg.dev/aegis-sre-dev-max27/aegis-sre-dev/telemetry-api
+  tag: ""
+  digest: "sha256:0a67d63324a8f9935741d171b2644ee8144541f3fc4a363bb7ac529785cf9c22"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+env:
+  appEnv: dev
+  logLevel: INFO
+  enableChaos: "false"
+
+# Planchers Autopilot explicites (CPU/RAM + ephemeral-storage explicite évitant le défaut 1 GiB)
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeralStorage: 64Mi
+  limits:
+    cpu: 250m
+    memory: 512Mi
+    ephemeralStorage: 64Mi
+
+nodeSelector:
+  cloud.google.com/gke-spot: "true"
+
+serviceAccount:
+  create: true
+  name: telemetry-api-sa
+  gcpServiceAccount: "sa-api-runtime-dev@aegis-sre-dev-max27.iam.gserviceaccount.com"
+
+networkPolicy:
+  enabled: true

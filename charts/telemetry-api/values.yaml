@@ -3,6 +3,7 @@ replicaCount: 1
 image:
   repository: aegis/telemetry-api
   tag: local
+  digest: ""
   pullPolicy: IfNotPresent
 
 service:
@@ -18,9 +19,11 @@ resources:
   requests:
     cpu: 50m
     memory: 64Mi
+    ephemeralStorage: 64Mi
   limits:
     cpu: 250m
     memory: 128Mi
+    ephemeralStorage: 64Mi
 
 serviceAccount:
   create: true
@@ -29,3 +32,5 @@ serviceAccount:
 
 networkPolicy:
   enabled: true
+
+nodeSelector: {}

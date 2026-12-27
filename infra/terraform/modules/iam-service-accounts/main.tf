@@ -71,9 +71,15 @@ resource "google_project_iam_member" "tf_plan" {
   member  = "serviceAccount:${google_service_account.tf_plan.email}"
 }
 
-# Lecture seule stricte du state Terraform pour sa-tf-plan (terraform plan -lock=false)
+# Lecture seule stricte du state Terraform restreinte par IAM Condition au préfixe de l'environnement (isole lab-gke)
 resource "google_storage_bucket_iam_member" "tf_plan_state_reader" {
   bucket = var.state_bucket_name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.tf_plan.email}"
+
+  condition {
+    title       = "restrict-tfstate-prefix-${var.environment}"
+    description = "Limite la lecture GCS uniquement au préfixe aegis-sre/${var.environment}/."
+    expression  = "resource.name.startsWith(\"projects/_/buckets/${var.state_bucket_name}/objects/aegis-sre/${var.environment}/\")"
+  }
 }

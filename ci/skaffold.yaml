@@ -1,0 +1,16 @@
+# Manifeste Skaffold Cloud Deploy — Cibles Cloud Run uniquement (séparé du chart Helm GKE lab)
+apiVersion: skaffold/v4beta7
+kind: Config
+metadata:
+  name: aegis-sre-telemetry-api
+profiles:
+  - name: dev
+    manifests:
+      rawYaml:
+        - cloudrun/dev-telemetry-api.yaml
+  - name: prod
+    manifests:
+      rawYaml:
+        - cloudrun/prod-telemetry-api.yaml
+deploy:
+  cloudrun: {}

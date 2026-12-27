@@ -1,0 +1,34 @@
+# Pipeline Cloud Deploy M3 — 1 SEUL pipeline multi-cibles actif (0 EUR Free Tier GCP ; 5 $/mois par pipeline supplémentaire)
+# Séparation stricte des projets dev (aegis-sre-dev-max27) et prod (aegis-sre-prod-max27, à créer uniquement si phase prod validée).
+
+apiVersion: deploy.cloud.google.com/v1
+kind: DeliveryPipeline
+metadata:
+  name: aegis-sre-pipeline
+description: "Pipeline progressif Cloud Run Aegis-SRE (dev auto, prod sur approbation humaine obligatoire)."
+serialPipeline:
+  stages:
+    - targetId: dev-cloud-run
+      profiles:
+        - dev
+    - targetId: prod-cloud-run
+      profiles:
+        - prod
+---
+apiVersion: deploy.cloud.google.com/v1
+kind: Target
+metadata:
+  name: dev-cloud-run
+description: "Cible Cloud Run dev (aegis-sre-dev-max27, europe-west9, IAM-only, scale-to-zero)."
+requireApproval: false
+run:
+  location: projects/aegis-sre-dev-max27/locations/europe-west9
+---
+apiVersion: deploy.cloud.google.com/v1
+kind: Target
+metadata:
+  name: prod-cloud-run
+description: "Cible Cloud Run prod isolée (aegis-sre-prod-max27, approbation humaine obligatoire avant rollout)."
+requireApproval: true
+run:
+  location: projects/aegis-sre-prod-max27/locations/europe-west9

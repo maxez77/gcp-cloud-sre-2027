@@ -1,0 +1,34 @@
+# Manifeste Cloud Run (Knative) — Cible dev (europe-west9, IAM-only, scale-to-zero, Gen2 512Mi)
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: telemetry-api
+  annotations:
+    run.googleapis.com/ingress: all
+    run.googleapis.com/invoker-iam-disabled: "false"
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/execution-environment: gen2
+        autoscaling.knative.dev/minScale: "0"
+        autoscaling.knative.dev/maxScale: "2"
+    spec:
+      serviceAccountName: sa-api-runtime-dev@aegis-sre-dev-max27.iam.gserviceaccount.com
+      containerConcurrency: 1
+      timeoutSeconds: 15
+      containers:
+        - image: telemetry-api
+          ports:
+            - containerPort: 8080
+          env:
+            - name: APP_ENV
+              value: "dev"
+            - name: LOG_LEVEL
+              value: "INFO"
+            - name: ENABLE_CHAOS
+              value: "false"
+          resources:
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"

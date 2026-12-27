@@ -87,3 +87,27 @@ variable "alert_email" {
   default     = ""
   sensitive   = true
 }
+
+variable "github_owner" {
+  description = "Propriétaire GitHub exact pour activer WIF OIDC en M3 (vide = module désactivé)."
+  type        = string
+  default     = ""
+}
+
+variable "github_owner_id" {
+  description = "ID numérique immuable du propriétaire GitHub pour WIF OIDC."
+  type        = string
+  default     = ""
+}
+
+variable "github_repo" {
+  description = "Nom exact du dépôt GitHub pour activer WIF OIDC en M3 (vide = module désactivé)."
+  type        = string
+  default     = ""
+}
+
+variable "github_repo_id" {
+  description = "ID numérique immuable du dépôt GitHub pour WIF OIDC."
+  type        = string
+  default     = ""
+}

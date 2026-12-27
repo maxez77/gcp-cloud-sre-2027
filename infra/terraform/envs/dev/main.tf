@@ -27,6 +27,10 @@ resource "google_artifact_registry_repository" "containers" {
 
   cleanup_policy_dry_run = false
 
+  docker_config {
+    immutable_tags = true
+  }
+
   cleanup_policies {
     id     = "keep-recent-5"
     action = "KEEP"
@@ -96,4 +100,18 @@ module "sre_observability" {
   project_id             = var.project_id
   alert_email            = var.alert_email
   cloud_run_service_name = "telemetry-api"
+}
+
+# M3 — Workload Identity Federation OIDC GitHub Actions (optionnel, 0 clé JSON, SA lecture seule uniquement)
+module "github_wif_ci" {
+  count  = var.github_owner != "" && var.github_repo != "" && var.github_owner_id != "" && var.github_repo_id != "" ? 1 : 0
+  source = "../../modules/github-wif-ci"
+
+  project_id                   = var.project_id
+  environment                  = var.environment
+  github_owner                 = var.github_owner
+  github_owner_id              = var.github_owner_id
+  github_repo                  = var.github_repo
+  github_repo_id               = var.github_repo_id
+  tf_plan_service_account_name = "projects/${var.project_id}/serviceAccounts/${module.iam_service_accounts.tf_plan_sa_email}"
 }
