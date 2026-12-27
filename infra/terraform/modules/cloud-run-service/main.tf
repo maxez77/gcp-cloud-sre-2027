@@ -12,7 +12,7 @@ resource "google_cloud_run_v2_service" "this" {
   template {
     service_account                  = var.service_account_email
     execution_environment            = "EXECUTION_ENVIRONMENT_GEN2"
-    timeout                          = "15s"
+    timeout                          = "${var.timeout_seconds}s"
     max_instance_request_concurrency = 1
 
     scaling {
@@ -40,6 +40,14 @@ resource "google_cloud_run_v2_service" "this" {
       env {
         name  = "ENABLE_CHAOS"
         value = "false"
+      }
+
+      dynamic "env" {
+        for_each = var.extra_env_vars
+        content {
+          name  = env.key
+          value = env.value
+        }
       }
 
       resources {

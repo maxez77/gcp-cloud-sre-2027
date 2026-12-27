@@ -58,6 +58,23 @@ variable "telemetry_api_image_digest" {
   default     = ""
 }
 
+variable "sre_assistant_image_digest" {
+  description = "URI Artifact Registry épinglée @sha256:... de sre-assistant (vide avant M2)."
+  type        = string
+  default     = ""
+}
+
+variable "vertex_model_name" {
+  description = "Modèle Gemini Flash Vertex AI pour sre-assistant."
+  type        = string
+  default     = "gemini-3.8-flash"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{2,63}$", var.vertex_model_name))
+    error_message = "SECURITY_BLOCK : vertex_model_name invalide."
+  }
+}
+
 variable "allowed_invokers" {
   description = "Identités IAM autorisées à invoquer telemetry-api (jamais allUsers)."
   type        = set(string)

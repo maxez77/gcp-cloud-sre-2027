@@ -22,3 +22,8 @@ output "telemetry_api_uri" {
   description = "URL HTTPS protégée IAM du service Cloud Run telemetry-api (si M1 actif)."
   value       = length(module.telemetry_api_cloud_run) > 0 ? module.telemetry_api_cloud_run[0].service_uri : null
 }
+
+output "sre_assistant_uri" {
+  description = "URL HTTPS protégée IAM du service Cloud Run sre-assistant (si M2 actif)."
+  value       = length(module.sre_assistant_cloud_run) > 0 ? module.sre_assistant_cloud_run[0].service_uri : null
+}

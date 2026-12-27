@@ -61,6 +61,33 @@ module "telemetry_api_cloud_run" {
   max_instance_count    = 2
 }
 
+# M2 — Cloud Run sre-assistant durci (SA strictement READ-ONLY, Vertex AI IAM natif, max=1)
+module "sre_assistant_cloud_run" {
+  count  = var.sre_assistant_image_digest != "" ? 1 : 0
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = var.region
+  service_name          = "sre-assistant"
+  image_digest_uri      = var.sre_assistant_image_digest
+  service_account_email = module.iam_service_accounts.agent_runtime_sa_email
+  allowed_invokers      = var.allowed_invokers
+  environment           = var.environment
+  max_instance_count    = 1
+  timeout_seconds       = 30
+
+  extra_env_vars = {
+    PLANNER_MODE      = "vertex"
+    GCP_PROJECT_ID    = var.project_id
+    VERTEX_LOCATION   = "eu"
+    MODEL_NAME        = var.vertex_model_name
+    MAX_AGENT_STEPS   = "6"
+    MAX_OUTPUT_TOKENS = "2048"
+    TIMEOUT_SECONDS   = "15"
+    RATE_LIMIT_RPM    = "6"
+  }
+}
+
 # M1 — Observabilité SRE + Alertes Sécurité compensatoires (CreateServiceAccountKey, 5xx, exclusion /healthz)
 module "sre_observability" {
   count  = var.alert_email != "" ? 1 : 0

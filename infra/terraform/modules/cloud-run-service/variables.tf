@@ -61,3 +61,20 @@ variable "max_instance_count" {
     error_message = "FINOPS_BLOCK : max_instance_count doit rester entre 1 et 3."
   }
 }
+
+variable "timeout_seconds" {
+  description = "Timeout maximal par requête Cloud Run (borné <= 30s)."
+  type        = number
+  default     = 15
+
+  validation {
+    condition     = var.timeout_seconds >= 5 && var.timeout_seconds <= 30
+    error_message = "FINOPS_BLOCK : timeout_seconds doit rester entre 5 et 30s."
+  }
+}
+
+variable "extra_env_vars" {
+  description = "Variables d'environnement non sensibles additionnelles pour le conteneur."
+  type        = map(string)
+  default     = {}
+}

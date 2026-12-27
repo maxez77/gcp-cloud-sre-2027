@@ -6,8 +6,9 @@ resource "google_billing_budget" "monthly_guardrail" {
   display_name    = var.display_name
 
   budget_filter {
-    projects               = ["projects/${var.project_number}"]
-    credit_types_treatment = "INCLUDE_ALL_CREDITS"
+    projects = ["projects/${var.project_number}"]
+    # EXCLUDE_ALL_CREDITS : alerte sur depense brute (15 EUR brut = 21,43 EUR de marge avant 1 centime hors credits)
+    credit_types_treatment = "EXCLUDE_ALL_CREDITS"
   }
 
   amount {
