@@ -38,6 +38,9 @@ jobs:
       - name: Run local SRE GameDay GD-001 (MCP read-only + SEV1 burn-rate + anti-injection)
         run: bash scripts/run-gameday.sh
 
+      - name: Run 10-scenario AgentOps & AI Security Eval Harness
+        run: python3 scripts/run-agent-evals.py
+
   iac-helm-and-trivy:
     name: Terraform Validate, Helm Lint & Trivy 0-CVE Gate
     runs-on: ubuntu-latest

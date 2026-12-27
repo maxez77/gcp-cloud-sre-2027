@@ -50,7 +50,7 @@ flowchart LR
 | Jalon | Périmètre | Statut | Preuve |
 | :--- | :--- | :--- | :--- |
 | **M0 — Socle GCP** | Projet `aegis-sre-dev-max27` (`europe-west9`), GCS remote state (UBLA/PAP/Versioning), Budget **`15 €/mois` brut (`EXCLUDE_ALL_CREDITS`)**, Artifact Registry **`immutable_tags = true`** (KEEP 5 / DELETE 30 j, Scan OFF), 3 Service Accounts moindre privilège (**0 clé JSON**). | **LIVE** | Terraform state GCS + IAM condition préfixe `aegis-sre/dev/` |
-| **M1 — API & SRE** | `telemetry-api` (Chainguard Wolfi **`0 HIGH / 0 CRITICAL`**, UID `65532`, `@sha256`), Cloud Run **IAM-only** (`min=0`, `max=2`, `512Mi`), 5 headers défensifs, `ENABLE_CHAOS=false`, alertes Cloud Monitoring (`CreateServiceAccountKey`, `SetIamPolicy allUsers`, 5xx `RB-001`). | **LIVE** | Anon `HTTP 403` · OIDC `HTTP 200` · Chaos `HTTP 403` |
+| **M1 — API & SRE** | `telemetry-api` `v0.2.0` (Chainguard Wolfi **`0 HIGH / 0 CRITICAL`**, UID `65532`, `@sha256`), Cloud Run **IAM-only** (`min=0`, `max=2`, `512Mi`), 5 headers défensifs, **W3C `traceparent`**, export **Prometheus `/metrics`**, `ENABLE_CHAOS=false`, **Dashboard Cloud Monitoring Golden Signals** (`0 €`) + alertes (`CreateServiceAccountKey`, `SetIamPolicy allUsers`, 5xx `RB-001`). | **LIVE** | Anon `HTTP 403` · OIDC `HTTP 200` · Chaos `HTTP 403` · Dashboard live |
 | **M2 — Agent AI SRE** | `sre-assistant` v0.2.0 (Chainguard **0 CVE**, SA strictement **read-only** + `roles/aiplatform.user`), **Vertex AI EU (`gemini-3.8-flash`, `thinkingLevel=LOW`)** + **`POST /v1/slo/evaluate`** + **serveur MCP JSON-RPC 2.0 read-only (`stdio`)** + moteur **SLO MWMBR** + mode hybride **Ollama local**, anti-prompt injection EN/FR, redaction PII/`ya29.`, rate-limit `6 rpm`. | **LIVE** | `verify-live.sh --with-triage` **`7/7 OK`** (Anon `403`, SLO `200`, Vertex AI EU `200`) |
 | **M3 — Platform & GKE** | GitHub Actions **100 % SHA-40** (`trivy-action` `v0.36.0` post-CVE-2026-33634, `auth@v3.1.0` **WIF OIDC LIVE**), Dependabot, **Cloud Build (`@sha256`) + Cloud Deploy (`dev` → `prod` `requireApproval: true`)**, **GKE Autopilot Spot éphémère** (`envs/lab-gke`, Private Nodes, Node SA dédié, `0 NAT`, `PodSecurity=restricted`, `RB-002`). | **LIVE PROVED** | **3/3 jobs CI GREEN (WIF OIDC 0 clé JSON)** · GKE Spot Private Node `<none>` + `200/403` + `RB-002` `8/8` détruit (`0` résidu) |
 
@@ -76,7 +76,7 @@ gcp-cloud-sre-2027/
 │   ├── modules/                # iam-service-accounts, finops-budget, cloud-run-service,
 │   │                           # sre-observability, github-wif-ci, gke-autopilot-ephemeral
 │   └── envs/                   # dev (socle M0-M2) + lab-gke (GKE éphémère isolé M3)
-├── scripts/                    # verify-live.sh (recette Cloud Run) & run-gameday.sh (GD-001 local)
+├── scripts/                    # verify-live.sh, run-gameday.sh (GD-001) & run-agent-evals.py (10/10)
 ├── services/
 │   ├── telemetry-api/          # API Python stdlib + Chainguard 0-CVE + tests
 │   └── sre-assistant/          # Agent SRE read-only Vertex AI EU / Ollama + red-teaming tests

@@ -30,9 +30,10 @@ def format_cloud_log(
     message: str,
     component: str,
     trace_id: str | None = None,
+    span_id: str | None = None,
     extra: dict[str, Any] | None = None,
 ) -> str:
-    """Produit une ligne JSON conforme au schéma Cloud Logging structuré."""
+    """Produit une ligne JSON conforme au schéma Cloud Logging + corrélation W3C/Cloud Trace."""
     payload: dict[str, Any] = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "severity": severity.upper(),
@@ -41,6 +42,9 @@ def format_cloud_log(
     }
     if trace_id:
         payload["trace_id"] = trace_id
+        payload["logging.googleapis.com/trace"] = trace_id
+    if span_id:
+        payload["logging.googleapis.com/spanId"] = span_id
     if extra:
         payload["context"] = redact_dict(extra)
     return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
