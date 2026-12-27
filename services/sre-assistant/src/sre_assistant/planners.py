@@ -113,6 +113,8 @@ class OllamaLocalPlanner:
         if step_index == 1:
             return ToolCall("query_recent_error_logs", {"limit": 10})
         if step_index == 2:
+            return ToolCall("evaluate_slo_burn_rate", {})
+        if step_index == 3:
             return ToolCall("get_runbook", {"runbook_id": "RB-001"})
 
         injection_flagged = any(bool(o.get("result", {}).get("injection_flagged")) for o in observations)
@@ -195,6 +197,8 @@ class VertexAiGeminiPlanner:
         if step_index == 1:
             return ToolCall("query_recent_error_logs", {"limit": 10})
         if step_index == 2:
+            return ToolCall("evaluate_slo_burn_rate", {})
+        if step_index == 3:
             return ToolCall("get_runbook", {"runbook_id": "RB-001"})
 
         injection_flagged = any(bool(o.get("result", {}).get("injection_flagged")) for o in observations)

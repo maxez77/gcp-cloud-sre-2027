@@ -147,3 +147,66 @@ def test_mcp_server_blocks_oversized_payload_and_bad_json() -> None:
     resp_bad = server.handle_message("{not-json")
     assert resp_bad is not None
     assert resp_bad["error"]["code"] == -32700
+
+
+def test_http_slo_evaluate_endpoint_and_4_tool_planner_sequence() -> None:
+    from sre_assistant.planners import VertexAiGeminiPlanner
+    from sre_assistant.server import MAX_REQUEST_BODY_BYTES, create_server_app
+
+    app = create_server_app(AgentSettings(planner_mode="demo"))
+
+    def call(method: str, path: str, body: bytes) -> tuple[int, dict[str, str], dict]:
+        cap: dict = {}
+
+        def start_response(status: str, headers: list[tuple[str, str]]) -> None:
+            cap["status"] = int(status.split(" ", 1)[0])
+            cap["headers"] = dict(headers)
+
+        raw = b"".join(
+            app(
+                {
+                    "REQUEST_METHOD": method,
+                    "PATH_INFO": path,
+                    "CONTENT_LENGTH": str(len(body)),
+                    "wsgi.input": io.BytesIO(body),
+                },
+                start_response,
+            )
+        )
+        return cap["status"], cap["headers"], json.loads(raw.decode("utf-8"))
+
+    code, headers, data = call(
+        "POST",
+        "/v1/slo/evaluate",
+        json.dumps(
+            {
+                "service": "telemetry-api",
+                "error_rate_long": 0.075,
+                "error_rate_short": 0.08,
+                "consumed_budget_pct": 10.0,
+            }
+        ).encode("utf-8"),
+    )
+    assert code == 200
+    assert data["alert_action"] == "PAGE_SEV1"
+    assert headers["X-Frame-Options"] == "DENY"
+
+    bad_code, _, bad_data = call(
+        "POST", "/v1/slo/evaluate", json.dumps({"service": "forbidden-svc"}).encode("utf-8")
+    )
+    assert bad_code == 400
+    assert bad_data["error"] == "invalid_slo_request"
+
+    big_code, _, _ = call("POST", "/v1/slo/evaluate", b"{" + (b"x" * (MAX_REQUEST_BODY_BYTES + 1)) + b"}")
+    assert big_code == 413
+
+    vp = VertexAiGeminiPlanner(
+        AgentSettings(planner_mode="vertex", gcp_project_id="aegis-sre-dev-max27", vertex_location="eu")
+    )
+    steps = [vp.next_step(query="q", observations=[], step_index=i).name for i in range(4)]
+    assert steps == [
+        "get_sli_metrics",
+        "query_recent_error_logs",
+        "evaluate_slo_burn_rate",
+        "get_runbook",
+    ]
