@@ -17,3 +17,8 @@ output "artifact_registry_repo" {
   description = "Nom complet du dépôt Artifact Registry."
   value       = google_artifact_registry_repository.containers.name
 }
+
+output "telemetry_api_uri" {
+  description = "URL HTTPS protégée IAM du service Cloud Run telemetry-api (si M1 actif)."
+  value       = length(module.telemetry_api_cloud_run) > 0 ? module.telemetry_api_cloud_run[0].service_uri : null
+}

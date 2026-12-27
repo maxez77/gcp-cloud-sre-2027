@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 import json
+import re
 import sys
 import time
 from typing import Any
@@ -14,6 +15,7 @@ from telemetry_api.config import Settings
 from telemetry_api.logging_utils import format_cloud_log
 
 StartResponse = Callable[[str, list[tuple[str, str]]], Any]
+TRACE_ID_RE = re.compile(r"^[a-fA-F0-9]{1,64}$")
 
 
 @dataclass
@@ -73,15 +75,21 @@ def create_app(
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(raw))),
             ("X-Content-Type-Options", "nosniff"),
+            ("X-Frame-Options", "DENY"),
+            ("Cache-Control", "no-store"),
+            ("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
+            ("Referrer-Policy", "no-referrer"),
         ]
         start_response(f"{status_code} {reason}", headers)
         return [raw]
 
     def app(environ: dict[str, Any], start_response: StartResponse) -> Iterable[bytes]:
         started = time.perf_counter()
-        method = str(environ.get("REQUEST_METHOD", "GET")).upper()
-        path = str(environ.get("PATH_INFO", "/"))
-        trace_id = str(environ.get("HTTP_X_CLOUD_TRACE_CONTEXT", "")).split("/")[0] or None
+        method = str(environ.get("REQUEST_METHOD", "GET")).upper()[:16]
+        raw_path = str(environ.get("PATH_INFO", "/"))
+        path = raw_path[:256]
+        raw_trace = str(environ.get("HTTP_X_CLOUD_TRACE_CONTEXT", "")).split("/")[0]
+        trace_id = raw_trace if TRACE_ID_RE.match(raw_trace) else None
 
         status_code = 200
         reason = "OK"

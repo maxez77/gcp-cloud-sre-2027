@@ -34,4 +34,39 @@ resource "google_artifact_registry_repository" "containers" {
       keep_count = 5
     }
   }
+
+  # Obligatoire sur GCP : KEEP seul ne supprime rien ; DELETE purge les anciennes images hors top 5
+  cleanup_policies {
+    id     = "delete-older-than-30d"
+    action = "DELETE"
+    condition {
+      tag_state  = "ANY"
+      older_than = "2592000s"
+    }
+  }
+}
+
+# M1 — Cloud Run telemetry-api durci (IAM obligatoire, scale-to-zero, digest @sha256)
+module "telemetry_api_cloud_run" {
+  count  = var.telemetry_api_image_digest != "" ? 1 : 0
+  source = "../../modules/cloud-run-service"
+
+  project_id            = var.project_id
+  region                = var.region
+  service_name          = "telemetry-api"
+  image_digest_uri      = var.telemetry_api_image_digest
+  service_account_email = module.iam_service_accounts.api_runtime_sa_email
+  allowed_invokers      = var.allowed_invokers
+  environment           = var.environment
+  max_instance_count    = 2
+}
+
+# M1 — Observabilité SRE + Alertes Sécurité compensatoires (CreateServiceAccountKey, 5xx, exclusion /healthz)
+module "sre_observability" {
+  count  = var.alert_email != "" ? 1 : 0
+  source = "../../modules/sre-observability"
+
+  project_id             = var.project_id
+  alert_email            = var.alert_email
+  cloud_run_service_name = "telemetry-api"
 }

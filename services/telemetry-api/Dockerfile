@@ -1,30 +1,18 @@
-# Multi-stage Dockerfile durci — utilisateur non-root, zéro secret, image minimale
-FROM python:3.12-slim AS builder
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-
-WORKDIR /build
-COPY pyproject.toml ./
-COPY src/ ./src/
-RUN python -m pip install --no-cache-dir --prefix=/install .
-
-FROM python:3.12-slim AS runtime
+# Image durcie Chainguard Wolfi Distroless épinglée par digest immuable — 0 CVE HIGH/CRITICAL, 0 shell, UID 65532
+FROM cgr.dev/chainguard/python@sha256:7a4e243d92ce8af16120ca813b7ce38df49cc2c1c1e90d7a605b32a7c12f9146
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/src \
     PORT=8080 \
     APP_ENV=dev \
+    LOG_LEVEL=INFO \
     ENABLE_CHAOS=false
 
-RUN groupadd --gid 10001 appgroup \
-    && useradd --uid 10001 --gid appgroup --shell /usr/sbin/nologin --create-home appuser
-
 WORKDIR /app
-COPY --from=builder /install /usr/local
-COPY --chown=10001:10001 src/ ./src/
+COPY --chown=0:65532 src/ ./src/
 
-USER 10001:10001
+USER 65532:65532
 EXPOSE 8080
 
-CMD ["python", "-m", "telemetry_api.main"]
+ENTRYPOINT ["python", "-m", "telemetry_api.main"]

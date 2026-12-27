@@ -51,3 +51,22 @@ variable "monthly_budget_eur" {
     error_message = "Le budget dev est plafonné à 15 EUR/mois."
   }
 }
+
+variable "telemetry_api_image_digest" {
+  description = "URI Artifact Registry épinglée @sha256:... de telemetry-api (vide avant M1)."
+  type        = string
+  default     = ""
+}
+
+variable "allowed_invokers" {
+  description = "Identités IAM autorisées à invoquer telemetry-api (jamais allUsers)."
+  type        = set(string)
+  default     = []
+}
+
+variable "alert_email" {
+  description = "Email de réception des alertes SRE/Sécurité (passé via TF_VAR_alert_email)."
+  type        = string
+  default     = ""
+  sensitive   = true
+}

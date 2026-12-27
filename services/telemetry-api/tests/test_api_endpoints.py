@@ -36,6 +36,20 @@ def test_healthz_and_readyz() -> None:
     assert len(logs) == 1
 
 
+def test_defensive_http_headers_present() -> None:
+    captured_headers: dict[str, str] = {}
+    app = create_app(Settings(app_env="dev", enable_chaos=False), log_sink=lambda _: None)
+
+    def start_response(status: str, headers: list[tuple[str, str]]) -> None:
+        captured_headers.update(dict(headers))
+
+    b"".join(app({"REQUEST_METHOD": "GET", "PATH_INFO": "/healthz"}, start_response))
+    assert captured_headers["X-Content-Type-Options"] == "nosniff"
+    assert captured_headers["X-Frame-Options"] == "DENY"
+    assert captured_headers["Cache-Control"] == "no-store"
+    assert "default-src 'none'" in captured_headers["Content-Security-Policy"]
+
+
 def test_chaos_blocked_by_default() -> None:
     logs: list[str] = []
     app = create_app(Settings(app_env="dev", enable_chaos=False), log_sink=logs.append)

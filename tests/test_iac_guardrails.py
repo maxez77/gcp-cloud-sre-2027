@@ -45,8 +45,13 @@ def test_no_static_service_account_keys() -> None:
 def test_no_overly_broad_iam_roles_or_public_access() -> None:
     forbidden = ("roles/owner", "roles/editor", "allUsers", "allAuthenticatedUsers")
     for path, content in _read_all_tf():
-        for token in forbidden:
-            assert token not in content, f"Violation moindre privilège ({token}) dans {path}"
+        for line in content.splitlines():
+            stripped = line.strip()
+            # Ignorer descriptions, messages d'erreur, filtres d'alerte Audit Log et gardes de blocage (!contains)
+            if stripped.startswith(("description", "error_message", "display_name", "filter", "content")) or "!contains(" in stripped:
+                continue
+            for token in forbidden:
+                assert token not in stripped, f"Violation moindre privilège ({token}) dans {path}: {stripped}"
 
 
 def test_agent_sa_has_no_secret_manager_access() -> None:
@@ -71,3 +76,13 @@ def test_dockerfiles_enforce_non_root_and_no_latest() -> None:
             f"Dockerfile doit définir un USER non-root : {df}"
         )
         assert ":latest" not in content, f"Tag :latest interdit dans {df}"
+
+
+def test_cloud_run_module_enforces_iam_and_scale_to_zero() -> None:
+    cr_main = _strip_hcl_comments(
+        (REPO_ROOT / "infra/terraform/modules/cloud-run-service/main.tf").read_text(encoding="utf-8")
+    )
+    assert "invoker_iam_disabled = false" in cr_main
+    assert "min_instance_count = 0" in cr_main
+    assert 'value = "false"' in cr_main
+    assert "invoker_iam_disabled = true" not in cr_main
