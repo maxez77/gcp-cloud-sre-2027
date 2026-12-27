@@ -70,7 +70,7 @@ gcp-cloud-sre-2027/
 │   ├── adr/                    # Architecture Decision Records (0001 → 0004)
 │   ├── gameday/                # GameDay SRE GD-001 (MCP stdio + burn-rate SEV1 + anti-injection)
 │   ├── postmortems/            # Postmortem blameless réel (PM-001 Gen2 + Vertex AI EU)
-│   ├── runbooks/               # RB-001 (5xx telemetry-api) & RB-002 (teardown GKE éphémère)
+│   ├── runbooks/               # RB-001 (5xx), RB-002 (teardown GKE) & RB-003 (MacBook Zero-Trust SSH)
 │   └── slo/                    # Politique SLI/SLO & Error Budget MWMBR (99,5 %)
 ├── infra/terraform/
 │   ├── modules/                # iam-service-accounts, finops-budget, cloud-run-service,
