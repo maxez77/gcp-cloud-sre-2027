@@ -66,6 +66,7 @@ gcp-cloud-sre-2027/
 ├── charts/telemetry-api/       # Chart Helm durci (PSA restricted, NetworkPolicy, values-gke-spot.yaml)
 ├── ci/                         # Cloud Build (@sha256), Cloud Deploy (dev->prod), Skaffold & Knative YAML
 ├── docs/
+│   ├── INTERVIEW_DEFENSE.md    # Guide de défense d'architecture (FinOps, Zero Trust, AI Security, PM-001)
 │   ├── adr/                    # Architecture Decision Records (0001 → 0004)
 │   ├── gameday/                # GameDay SRE GD-001 (MCP stdio + burn-rate SEV1 + anti-injection)
 │   ├── postmortems/            # Postmortem blameless réel (PM-001 Gen2 + Vertex AI EU)
