@@ -1,6 +1,47 @@
 # GCP CLOUD SRE 2027 — Aegis-SRE
 
+[![CI Security, IaC & Platform Gate](https://github.com/maxez77/gcp-cloud-sre-2027/actions/workflows/ci-security-iac.yml/badge.svg)](https://github.com/maxez77/gcp-cloud-sre-2027/actions/workflows/ci-security-iac.yml)
+![Cloud](https://img.shields.io/badge/Google_Cloud-europe--west9-4285F4?logo=google-cloud&logoColor=white)
+![Security](https://img.shields.io/badge/Trivy-0_HIGH_%2F_0_CRITICAL-1904DA?logo=aquasecurity&logoColor=white)
+![FinOps](https://img.shields.io/badge/FinOps-~0.40_EUR%2Fmois-00A86B)
+![License](https://img.shields.io/badge/License-MIT-blue.svg)
+
 Plateforme portfolio **AI Cloud SRE Assistant & Telemetry Platform** conçue **100 % Google Cloud Platform (GCP)** avec une architecture hybride (Homelab local + GCP `europe-west9`) et une discipline stricte **Sécurité, FinOps (`0 €` hors crédits) et SRE**.
+
+---
+
+## Architecture Hybride
+
+```mermaid
+flowchart LR
+  subgraph Local["PC Local (Windows 11 + Ubuntu WSL — 0 EUR Cloud)"]
+    Dev["Zone Pro: Docker CE, kind K8s, Helm, Terraform, Trivy"]
+    Fun["Zone Fun Isolée (0 accès GCP/SSH/docker.sock)"]
+  end
+
+  subgraph CI["CI/CD Supply Chain (GitHub Actions 100% SHA-40)"]
+    GHA["Pytest + Red-Team + Trivy TF/K8s/Images"]
+    WIF["WIF OIDC (0 clé JSON) -> sa-tf-plan-dev (RO)"]
+  end
+
+  subgraph GCP["Google Cloud Platform — europe-west9 (~0,40 EUR/mois)"]
+    AR["Artifact Registry (immutable_tags, @sha256)"]
+    CR1["Cloud Run: telemetry-api (IAM-only, min=0)"]
+    CR2["Cloud Run: sre-assistant (SA Read-Only, min=0)"]
+    VAI["Vertex AI Multi-Région EU (gemini-3.8-flash)"]
+    OBS["Cloud Logging / Monitoring + Budget 15 EUR brut"]
+    GKE["Lab GKE Autopilot Éphémère (envs/lab-gke, RB-002)"]
+  end
+
+  Dev -->|Push main| GHA
+  GHA --> WIF
+  Dev -->|Digest @sha256| AR
+  AR --> CR1
+  AR --> CR2
+  CR2 -->|IAM Metadata Read-Only| OBS
+  CR2 -->|IAM Native| VAI
+  AR -.->|Session Lab 1-2h puis destroy| GKE
+```
 
 ---
 
@@ -11,24 +52,7 @@ Plateforme portfolio **AI Cloud SRE Assistant & Telemetry Platform** conçue **1
 | **M0 — Socle GCP** | Projet `aegis-sre-dev-max27` (`europe-west9`), GCS remote state (UBLA/PAP/Versioning), Budget **`15 €/mois` brut (`EXCLUDE_ALL_CREDITS`)**, Artifact Registry **`immutable_tags = true`** (KEEP 5 / DELETE 30 j, Scan OFF), 3 Service Accounts moindre privilège (**0 clé JSON**). | **LIVE** | Terraform state GCS + IAM condition préfixe `aegis-sre/dev/` |
 | **M1 — API & SRE** | `telemetry-api` (Chainguard Wolfi **`0 HIGH / 0 CRITICAL`**, UID `65532`, `@sha256`), Cloud Run **IAM-only** (`min=0`, `max=2`, `512Mi`), 5 headers défensifs, `ENABLE_CHAOS=false`, alertes Cloud Monitoring (`CreateServiceAccountKey`, `SetIamPolicy allUsers`, 5xx `RB-001`). | **LIVE** | Anon `HTTP 403` · OIDC `HTTP 200` · Chaos `HTTP 403` |
 | **M2 — Agent AI SRE** | `sre-assistant` v0.1.2 (Chainguard **0 CVE**, SA strictement **read-only** + `roles/aiplatform.user`), **Vertex AI EU (`gemini-3.8-flash`, `thinkingLevel=LOW`)** + mode hybride **Ollama local**, anti-prompt injection EN/FR, redaction PII/`ya29.`, rate-limit `6 rpm`, fenêtre Cloud Logging bornée 24 h. | **LIVE** | Anon `HTTP 403` · OIDC `POST /v1/triage` → **`HTTP 200` (`5,43 s`)** rapport AI SRE PROOF |
-| **M3 — Platform & GKE** | GitHub Actions **100 % SHA-40** (`trivy-action` `v0.36.0` post-CVE-2026-33634, `auth@v3.1.0` WIF OIDC), module WIF verrouillé par IDs immuables, **Cloud Build (`@sha256`) + Cloud Deploy (`dev` → `prod` `requireApproval: true`)**, module **GKE Autopilot Spot éphémère** (`envs/lab-gke` state isolé, Node SA dédié, `0 NAT`, `RB-002`). | **PRÊT & AUDITÉ (`pro`)** | `32/32 pytest` · `terraform validate` · `helm lint` · **Trivy TF + K8s `0 CVE`** |
-
----
-
-## Architecture Hybride (Homelab Local + GCP `europe-west9`)
-
-```text
-PC Local (Windows 11 + Ubuntu 26.04 WSL — 0 EUR Cloud)
-├── Zone Pro : Docker CE, kind K8s (PSA restricted), Helm, Terraform 1.17, Trivy 0.77
-└── Zone Fun : Isolée (homelab-fun-net, 0 mount GCP/SSH/docker.sock)
-
-Google Cloud Platform (aegis-sre-dev-max27 — europe-west9 — ~0,40 EUR/mois estimé)
-├── Cloud Run (IAM-only, min=0) : telemetry-api (M1) + sre-assistant (M2)
-├── Vertex AI Multi-Région EU   : aiplatform.googleapis.com/.../locations/eu/.../gemini-3.8-flash
-├── Artifact Registry & GCS     : Digests @sha256, immutable_tags=true, State chiffré + IAM Condition
-├── Cloud Monitoring / Logging  : Alertes Audit Logs (SA Key, allUsers) + 5xx + Budget 15 EUR brut
-└── Lab GKE Autopilot Éphémère  : envs/lab-gke (Private Nodes, Spot Pods, destroy < 2 h via RB-002)
-```
+| **M3 — Platform & GKE** | GitHub Actions **100 % SHA-40** (`trivy-action` `v0.36.0` post-CVE-2026-33634, `auth@v3.1.0` WIF OIDC), Dependabot hebdomadaire, module WIF verrouillé par IDs immuables, **Cloud Build (`@sha256`) + Cloud Deploy (`dev` → `prod` `requireApproval: true`)**, module **GKE Autopilot Spot éphémère** (`envs/lab-gke` state isolé, Node SA dédié, `0 NAT`, `RB-002`). | **PRÊT & AUDITÉ** | CI GitHub verte (`44 s`) · `32/32 pytest` · **Trivy TF + K8s + Images `0 CVE`** |
 
 ---
 
@@ -36,7 +60,9 @@ Google Cloud Platform (aegis-sre-dev-max27 — europe-west9 — ~0,40 EUR/mois e
 
 ```text
 gcp-cloud-sre-2027/
-├── .github/workflows/          # CI Security, IaC, Helm & WIF OIDC (100 % SHA-40)
+├── .github/
+│   ├── workflows/              # CI Security, IaC, Helm & WIF OIDC (100 % SHA-40)
+│   └── dependabot.yml          # Mises à jour sécurité hebdomadaires (Actions, Terraform, Docker)
 ├── charts/telemetry-api/       # Chart Helm durci (PSA restricted, NetworkPolicy, values-gke-spot.yaml)
 ├── ci/                         # Cloud Build (@sha256), Cloud Deploy (dev->prod), Skaffold & Knative YAML
 ├── docs/
@@ -49,7 +75,9 @@ gcp-cloud-sre-2027/
 ├── services/
 │   ├── telemetry-api/          # API Python stdlib + Chainguard 0-CVE + tests
 │   └── sre-assistant/          # Agent SRE read-only Vertex AI EU / Ollama + red-teaming tests
-└── tests/                      # Policy-as-Code IaC, Docker, CI/CD & WIF (test_iac_guardrails.py)
+├── tests/                      # Policy-as-Code IaC, Docker, CI/CD & WIF (test_iac_guardrails.py)
+├── LICENSE                     # MIT
+└── SECURITY.md                 # Politique de sécurité et divulgation responsable
 ```
 
 ---
@@ -57,8 +85,6 @@ gcp-cloud-sre-2027/
 ## Commandes de validation locale (Terminal Ubuntu WSL — `0 €` GCP)
 
 ```bash
-cd /mnt/c/Users/MAXIME/.gemini/antigravity/scratch/gcp-cloud-sre-2027
-
 # 1. Suite complète (unitaires, red-teaming prompt injection, policy-as-code IaC/CI)
 PYTHONPATH=services/telemetry-api/src:services/sre-assistant/src python3 -m pytest -q
 
