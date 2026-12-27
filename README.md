@@ -67,6 +67,7 @@ gcp-cloud-sre-2027/
 ├── ci/                         # Cloud Build (@sha256), Cloud Deploy (dev->prod), Skaffold & Knative YAML
 ├── docs/
 │   ├── adr/                    # Architecture Decision Records (0001 → 0004)
+│   ├── gameday/                # GameDay SRE GD-001 (MCP stdio + burn-rate SEV1 + anti-injection)
 │   ├── postmortems/            # Postmortem blameless réel (PM-001 Gen2 + Vertex AI EU)
 │   ├── runbooks/               # RB-001 (5xx telemetry-api) & RB-002 (teardown GKE éphémère)
 │   └── slo/                    # Politique SLI/SLO & Error Budget MWMBR (99,5 %)
@@ -74,6 +75,7 @@ gcp-cloud-sre-2027/
 │   ├── modules/                # iam-service-accounts, finops-budget, cloud-run-service,
 │   │                           # sre-observability, github-wif-ci, gke-autopilot-ephemeral
 │   └── envs/                   # dev (socle M0-M2) + lab-gke (GKE éphémère isolé M3)
+├── scripts/                    # verify-live.sh (recette Cloud Run) & run-gameday.sh (GD-001 local)
 ├── services/
 │   ├── telemetry-api/          # API Python stdlib + Chainguard 0-CVE + tests
 │   └── sre-assistant/          # Agent SRE read-only Vertex AI EU / Ollama + red-teaming tests

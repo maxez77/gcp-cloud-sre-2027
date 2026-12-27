@@ -35,6 +35,9 @@ jobs:
           python -m pip install --no-cache-dir --quiet pytest==8.3.4
           PYTHONPATH="services/telemetry-api/src:services/sre-assistant/src" pytest -q
 
+      - name: Run local SRE GameDay GD-001 (MCP read-only + SEV1 burn-rate + anti-injection)
+        run: bash scripts/run-gameday.sh
+
   iac-helm-and-trivy:
     name: Terraform Validate, Helm Lint & Trivy 0-CVE Gate
     runs-on: ubuntu-latest

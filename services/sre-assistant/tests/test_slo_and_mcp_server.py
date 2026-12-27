@@ -210,3 +210,22 @@ def test_http_slo_evaluate_endpoint_and_4_tool_planner_sequence() -> None:
         "evaluate_slo_burn_rate",
         "get_runbook",
     ]
+
+
+def test_mcp_local_telemetry_url_blocks_ssrf_and_accepts_localhost() -> None:
+    from sre_assistant.mcp_server import validate_local_telemetry_url
+
+    assert validate_local_telemetry_url("http://127.0.0.1:8080") == "http://127.0.0.1:8080"
+    assert validate_local_telemetry_url("http://localhost:18089/") == "http://localhost:18089"
+
+    for bad_url in (
+        "http://169.254.169.254:80",
+        "http://metadata.google.internal:80",
+        "https://127.0.0.1:8080",
+        "http://10.0.0.5:8080",
+        "http://127.0.0.1:80",
+        "http://127.0.0.1:8080/admin",
+        "http://127.0.0.1:8080?x=1",
+    ):
+        with pytest.raises(ValueError, match="SECURITY_BLOCK"):
+            validate_local_telemetry_url(bad_url)
