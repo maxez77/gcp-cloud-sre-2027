@@ -1,0 +1,31 @@
+replicaCount: 1
+
+image:
+  repository: aegis/telemetry-api
+  tag: local
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8080
+
+env:
+  appEnv: dev
+  logLevel: INFO
+  enableChaos: "false"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+serviceAccount:
+  create: true
+  name: telemetry-api-sa
+  gcpServiceAccount: ""
+
+networkPolicy:
+  enabled: true

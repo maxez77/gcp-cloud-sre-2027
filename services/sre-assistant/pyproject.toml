@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sre-assistant"
+version = "0.1.0"
+description = "Aegis-SRE Assistant (M2) : agent SRE read-only avec outils bornés, défense prompt injection et évals déterministes."
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+gcp = ["google-genai>=1.0", "google-adk>=1.0", "pydantic>=2.8"]
+dev = ["pytest>=8.0", "ruff>=0.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

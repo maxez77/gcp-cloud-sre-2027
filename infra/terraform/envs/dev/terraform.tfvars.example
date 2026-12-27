@@ -1,0 +1,9 @@
+# Exemple sans données sensibles — copier vers terraform.tfvars (ignoré par Git)
+# Passer billing_account_id via variable d'environnement : export TF_VAR_billing_account_id="XXXXXX-XXXXXX-XXXXXX"
+
+project_id         = "aegis-sre-dev-replace-me"
+project_number     = "000000000000"
+region             = "europe-west9"
+environment        = "dev"
+state_bucket_name  = "aegis-sre-tfstate-dev-replace-me"
+monthly_budget_eur = 15
