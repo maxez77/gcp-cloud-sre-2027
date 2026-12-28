@@ -1,5 +1,5 @@
 # Image durcie Chainguard Wolfi Distroless épinglée par digest immuable — 0 CVE HIGH/CRITICAL, 0 shell, UID 65532
-FROM cgr.dev/chainguard/python@sha256:7a4e243d92ce8af16120ca813b7ce38df49cc2c1c1e90d7a605b32a7c12f9146
+FROM cgr.dev/chainguard/python@sha256:5e04c143c732c2d329d4602ecda2a8939ec5f4928109e55e4f468fb45ec3fa5b
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
