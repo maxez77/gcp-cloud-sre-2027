@@ -1,0 +1,109 @@
+{
+  "uid": "aegis-golden-signals-local",
+  "title": "Aegis-SRE — Golden Signals (Zone Taff Local)",
+  "tags": ["aegis-sre", "golden-signals", "homelab-taff"],
+  "timezone": "Europe/Paris",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Service Status (telemetry-api)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [{ "expr": "up{job=\"aegis-telemetry-api\"}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "1": { "text": "UP", "color": "green" }, "0": { "text": "DOWN", "color": "red" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total HTTP Requests",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [{ "expr": "aegis_http_requests_total", "refId": "A" }],
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "mode": "absolute", "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "5xx Error Rate (SLO ≤ 0.5%)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [{ "expr": "aegis_http_error_rate * 100", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 0.5 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Latency p95 (SLO ≤ 300 ms)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [{ "expr": "aegis_http_latency_p95_ms", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 200 },
+              { "color": "red", "value": 300 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Traffic — Requests per Second (rate 1m)",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [{ "expr": "rate(aegis_http_requests_total[1m])", "legendFormat": "{{service}} ({{env}})", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Latency p95 (ms) & 5xx Error Rate (%)",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [
+        { "expr": "aegis_http_latency_p95_ms", "legendFormat": "Latency p95 (ms)", "refId": "A" },
+        { "expr": "aegis_http_error_rate * 100", "legendFormat": "Error Rate (%)", "refId": "B" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Chaos Injections & 5xx Errors (Counters)",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 6 },
+      "datasource": { "type": "prometheus", "uid": "prom-taff" },
+      "targets": [
+        { "expr": "aegis_http_errors_5xx_total", "legendFormat": "HTTP 5xx Total", "refId": "A" },
+        { "expr": "aegis_chaos_triggers_total", "legendFormat": "Chaos Triggers Total", "refId": "B" }
+      ]
+    }
+  ]
+}

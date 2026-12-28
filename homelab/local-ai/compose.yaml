@@ -1,0 +1,38 @@
+# Local Sovereign AI Stack — Open WebUI (strictly 127.0.0.1 loopback -> local Ollama 127.0.0.1:11434)
+name: maxlab-local-ai
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui@sha256:f910de1a833329094ae470cf4dafadebd11dbc597e18a40023e6dc1ae551edd6
+    container_name: fun-open-webui
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      HOST: "127.0.0.1"
+      PORT: "11490"
+      OLLAMA_BASE_URL: "http://127.0.0.1:11434"
+      WEBUI_NAME: "MaxLab AI"
+      DEFAULT_MODELS: "gemma4:12b"
+      ENABLE_OLLAMA_API: "true"
+      ENABLE_OPENAI_API: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      ANONYMIZED_TELEMETRY: "false"
+      DO_NOT_TRACK: "true"
+      SCARF_NO_ANALYTICS: "true"
+    volumes:
+      - open-webui-data:/app/backend/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 512
+    mem_limit: 4g
+    cpus: 2.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  open-webui-data:

@@ -1,0 +1,169 @@
+# Zone Taff — Stack SRE & Observabilité locale strictement isolée de Zone Fun
+# Réseau dédié: homelab-taff-net | Loopback 127.0.0.1 uniquement | 0 € Cloud | 0 credential GCP monté
+name: homelab-taff
+
+services:
+  taff-telemetry-api:
+    image: europe-west9-docker.pkg.dev/aegis-sre-dev-max27/aegis-sre-dev/telemetry-api@sha256:1e46e79bea3deeb7e9768adbe8c7943c5cbd0afa5e21d1233d307c7abc171e63
+    container_name: taff-telemetry-api
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:11581:8080"
+    environment:
+      SERVICE_NAME: "telemetry-api-homelab"
+      APP_ENV: "dev"
+      PORT: "8080"
+      LOG_LEVEL: "INFO"
+      ENABLE_CHAOS: "false"
+    tmpfs:
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 128m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - homelab-taff-net
+
+  taff-sre-assistant:
+    image: europe-west9-docker.pkg.dev/aegis-sre-dev-max27/aegis-sre-dev/sre-assistant@sha256:f6148b7093023283d73d7c16c9d522db171baee2cd23cf6529834709dbfc0dbf
+    container_name: taff-sre-assistant
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:11582:8080"
+    environment:
+      APP_ENV: "dev"
+      PLANNER_MODE: "demo"
+      PORT: "8080"
+      RATE_LIMIT_RPM: "20"
+      MAX_AGENT_STEPS: "6"
+      MAX_OUTPUT_TOKENS: "1024"
+    tmpfs:
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 192m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - homelab-taff-net
+
+  taff-prometheus:
+    image: prom/prometheus@sha256:6927e0919a144aa7616fd0137d4816816d42f6b816de3af269ab065250859a62
+    container_name: taff-prometheus
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:11583:9090"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--storage.tsdb.retention.size=128MB"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    tmpfs:
+      - /prometheus:size=160m,uid=65534,gid=65534
+      - /tmp:size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - homelab-taff-net
+
+  taff-grafana:
+    image: grafana/grafana-oss@sha256:62d2b9d20a19714ebfe48d1bb405086081bc602aa053e28cf6d73c7537640dfb
+    container_name: taff-grafana
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:11584:3000"
+    environment:
+      GF_SECURITY_DISABLE_GRAVATAR: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Viewer"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: "/var/lib/grafana/dashboards/aegis-golden-signals.json"
+      GF_USERS_DEFAULT_THEME: "dark"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    tmpfs:
+      - /var/lib/grafana:size=96m,uid=472,gid=0
+      - /var/log/grafana:size=32m,uid=472,gid=0
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 384m
+    cpus: 0.5
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - homelab-taff-net
+
+  taff-cyberchef:
+    image: ghcr.io/gchq/cyberchef@sha256:a9a35401a497fa2319d920e06b9e9bfeecb19b99fc9331ce21a5eefc61256c87
+    container_name: taff-cyberchef
+    restart: unless-stopped
+    read_only: true
+    ports:
+      - "127.0.0.1:11585:8080"
+    tmpfs:
+      - /tmp:size=16m
+      - /var/cache/nginx:size=32m
+      - /var/run:size=8m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+    mem_limit: 192m
+    cpus: 0.25
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - homelab-taff-net
+
+networks:
+  homelab-taff-net:
+    driver: bridge
+    name: homelab-taff-net

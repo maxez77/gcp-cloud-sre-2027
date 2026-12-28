@@ -1,0 +1,10 @@
+# Exemple de configuration WSL 2 RAM-Safe (C:\Users\<USER>\.wslconfig)
+# Empêche vmmemWSL de conserver le cache disque des modèles LLM en RAM hôte.
+[wsl2]
+memory=8GB
+processors=8
+swap=4GB
+
+[experimental]
+autoMemoryReclaim=dropcache
+sparseVhd=true

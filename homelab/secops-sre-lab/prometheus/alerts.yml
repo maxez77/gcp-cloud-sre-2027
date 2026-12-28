@@ -1,0 +1,41 @@
+groups:
+  - name: aegis-sre-local-rules
+    rules:
+      - alert: AegisTelemetryApiDown
+        expr: up{job="aegis-telemetry-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          runbook: RB-001
+        annotations:
+          summary: "Aegis telemetry-api local indisponible"
+          description: "Le scrape Prometheus vers taff-telemetry-api:8080 échoue depuis plus de 30s."
+
+      - alert: AegisErrorRateBurnFast
+        expr: aegis_http_error_rate > 0.072
+        for: 1m
+        labels:
+          severity: critical
+          runbook: RB-001
+        annotations:
+          summary: "Burn-rate critique 5xx (> 14.4x sur SLO 99.5%)"
+          description: "Le ratio d'erreurs 5xx dépasse 7.2% — déclenchement PAGE selon politique SLO Aegis."
+
+      - alert: AegisLatencyP95High
+        expr: aegis_http_latency_p95_ms > 300
+        for: 2m
+        labels:
+          severity: warning
+          runbook: RB-001
+        annotations:
+          summary: "Latence p95 élevée (> 300 ms)"
+          description: "La latence p95 rolling de telemetry-api dépasse le seuil SLO de 300 ms."
+
+      - alert: AegisChaosInjectionDetected
+        expr: increase(aegis_chaos_triggers_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: info
+        annotations:
+          summary: "Injection Chaos détectée en local"
+          description: "Un test de chaos contrôlé a été déclenché sur telemetry-api-homelab."
