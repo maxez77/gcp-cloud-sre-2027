@@ -56,13 +56,17 @@ jobs:
         with:
           terraform_version: "1.17.3"
 
-      - name: Terraform fmt & validate (dev + lab-gke)
+      - name: Terraform fmt, validate & native unit tests (*.tftest.hcl)
         run: |
           terraform fmt -check -recursive infra/terraform
           terraform -chdir=infra/terraform/envs/dev init -backend=false -input=false
           terraform -chdir=infra/terraform/envs/dev validate
           terraform -chdir=infra/terraform/envs/lab-gke init -backend=false -input=false
           terraform -chdir=infra/terraform/envs/lab-gke validate
+          for mod in cloud-run-service gke-autopilot-ephemeral github-wif-ci; do
+            terraform -chdir="infra/terraform/modules/${mod}" init -backend=false -input=false
+            terraform -chdir="infra/terraform/modules/${mod}" test -no-color
+          done
 
       - name: Setup Helm
         uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
